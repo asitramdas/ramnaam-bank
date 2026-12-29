@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 private val Saffron = Color(0xFFE65100)
 private val Cream = Color(0xFFFFF8E7)
@@ -97,8 +98,22 @@ fun WriteScreen(onDeposit: () -> Unit) {
     var strokes by remember { mutableStateOf(listOf<List<Offset>>()) }
     var inkLength by remember { mutableFloatStateOf(0f) }
     var width by remember { mutableFloatStateOf(1f) }
+    var drawing by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val deposit by rememberUpdatedState(onDeposit)
 
-    Text("नीचे \"राम\" लिखें")
+    // Deposit automatically once the finger has been off the pad for a moment
+    LaunchedEffect(drawing, strokes.size) {
+        if (!drawing && strokes.size >= 2 && inkLength > width * 0.8f) {
+            delay(1200)
+            deposit()
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            strokes = emptyList()
+            inkLength = 0f
+        }
+    }
+
+    Text("नीचे \"राम\" लिखें और रुकें, अपने आप जमा होगा")
     Spacer(Modifier.height(8.dp))
     Canvas(
         Modifier
@@ -109,7 +124,9 @@ fun WriteScreen(onDeposit: () -> Unit) {
             .pointerInput(Unit) {
                 width = size.width.toFloat()
                 detectDragGestures(
-                    onDragStart = { strokes = strokes + listOf(listOf(it)) },
+                    onDragStart = { drawing = true; strokes = strokes + listOf(listOf(it)) },
+                    onDragEnd = { drawing = false },
+                    onDragCancel = { drawing = false },
                     onDrag = { change, drag ->
                         change.consume()
                         strokes = strokes.dropLast(1) + listOf(strokes.last() + change.position)
@@ -126,17 +143,7 @@ fun WriteScreen(onDeposit: () -> Unit) {
         }
     }
     Spacer(Modifier.height(12.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(onClick = { strokes = emptyList(); inkLength = 0f }) { Text("मिटाएँ") }
-        Button(
-            enabled = strokes.size >= 2 && inkLength > width * 0.8f,
-            onClick = {
-                onDeposit()
-                strokes = emptyList()
-                inkLength = 0f
-            }
-        ) { Text("जमा करें") }
-    }
+    OutlinedButton(onClick = { strokes = emptyList(); inkLength = 0f }) { Text("मिटाएँ") }
 }
 
 @Composable

@@ -8,7 +8,7 @@ Not yet compiled or tested on a device.
 **Android Studio:** open this folder, let it sync, press Run.
 
 ## In this version
-- Finger writing and tap jaap (108-bead mala count)
+- Finger writing (deposits by itself after a short pause) and tap jaap (108-bead mala count)
 - Passbook with running balance
 - Daily goal and streak
 - Certificate image at 108, 1,008, 11,000, 1,00,000 and 1,25,000
