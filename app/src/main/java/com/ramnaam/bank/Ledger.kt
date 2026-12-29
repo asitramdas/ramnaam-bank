@@ -23,6 +23,14 @@ class Ledger(context: Context) {
         val key = LocalDate.now().toString()
         days.edit().putInt(key, days.getInt(key, 0) + count).apply()
     }
+
+    /** Takes back one of today's deposits. */
+    fun undo() {
+        val key = LocalDate.now().toString()
+        val count = days.getInt(key, 0)
+        if (count > 1) days.edit().putInt(key, count - 1).apply()
+        else days.edit().remove(key).apply()
+    }
 }
 
 /** Consecutive days with at least one deposit. Today may still be empty. */

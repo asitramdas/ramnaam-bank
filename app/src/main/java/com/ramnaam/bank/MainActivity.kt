@@ -1,6 +1,9 @@
 package com.ramnaam.bank
 
+import android.content.Context
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
@@ -52,9 +55,21 @@ class MainActivity : ComponentActivity() {
 fun App(ledger: Ledger) {
     var tab by remember { mutableIntStateOf(0) }
     var entries by remember { mutableStateOf(ledger.entries()) }
+    val context = LocalContext.current
+    var deposits by remember { mutableIntStateOf(0) }
+    var canUndo by remember { mutableStateOf(false) }
     val deposit = {
         ledger.deposit()
         entries = ledger.entries()
+        deposits++
+        canUndo = true
+        val count = entries[java.time.LocalDate.now()] ?: 0
+        if (count % 108 == 0) vibrateMala(context)
+    }
+    // The undo button stays for a few seconds after the last deposit
+    LaunchedEffect(deposits) {
+        delay(5000)
+        canUndo = false
     }
     val today = entries[java.time.LocalDate.now()] ?: 0
     val total = entries.values.sum()
@@ -83,6 +98,17 @@ fun App(ledger: Ledger) {
                 progress = { (today.toFloat() / ledger.dailyGoal).coerceAtMost(1f) },
                 modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
             )
+            // Fixed height, so the screen below does not jump
+            Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (canUndo) {
+                    Text("+1 जमा ✓", color = Saffron, fontSize = 20.sp)
+                    TextButton(onClick = {
+                        ledger.undo()
+                        entries = ledger.entries()
+                        canUndo = false
+                    }) { Text("वापस लें") }
+                }
+            }
             when (tab) {
                 0 -> WriteScreen(deposit)
                 1 -> JaapScreen(today, deposit)
@@ -90,6 +116,12 @@ fun App(ledger: Ledger) {
             }
         }
     }
+}
+
+/** Two long buzzes when a mala of 108 is complete. */
+private fun vibrateMala(context: Context) {
+    context.getSystemService(Vibrator::class.java)
+        .vibrate(VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400), -1))
 }
 
 /** Finger writing. It checks that enough was drawn; it does not read the letters. */
@@ -105,7 +137,7 @@ fun WriteScreen(onDeposit: () -> Unit) {
     // Deposit automatically once the finger has been off the pad for a moment
     LaunchedEffect(drawing, strokes.size) {
         if (!drawing && strokes.size >= 2 && inkLength > width * 0.8f) {
-            delay(1200)
+            delay(1500)
             deposit()
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             strokes = emptyList()
@@ -115,11 +147,15 @@ fun WriteScreen(onDeposit: () -> Unit) {
 
     Text("नीचे \"राम\" लिखें और रुकें, अपने आप जमा होगा")
     Spacer(Modifier.height(8.dp))
+    Box(
+        Modifier.fillMaxWidth().height(240.dp).background(Color.White),
+        contentAlignment = Alignment.Center
+    ) {
+    // Faint guide to trace over
+    Text("राम", fontSize = 120.sp, color = Saffron.copy(alpha = 0.15f))
     Canvas(
         Modifier
-            .fillMaxWidth()
-            .height(240.dp)
-            .background(Color.White)
+            .fillMaxSize()
             .clipToBounds()
             .pointerInput(Unit) {
                 width = size.width.toFloat()
@@ -141,6 +177,7 @@ fun WriteScreen(onDeposit: () -> Unit) {
             points.drop(1).forEach { path.lineTo(it.x, it.y) }
             drawPath(path, Saffron, style = Stroke(14f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
+    }
     }
     Spacer(Modifier.height(12.dp))
     OutlinedButton(onClick = { strokes = emptyList(); inkLength = 0f }) { Text("मिटाएँ") }
