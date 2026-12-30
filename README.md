@@ -1,4 +1,4 @@
-# राम नाम लेखन बैंक (version 0.2)
+# राम नाम लेखन बैंक (version 0.3)
 
 Not yet tested on a device.
 

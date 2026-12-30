@@ -137,7 +137,7 @@ fun WriteScreen(onDeposit: () -> Unit) {
     // Deposit automatically once the finger has been off the pad for a moment
     LaunchedEffect(drawing, strokes.size) {
         if (!drawing && strokes.size >= 2 && inkLength > width * 0.8f) {
-            delay(1500)
+            delay(1000)
             deposit()
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             strokes = emptyList()
